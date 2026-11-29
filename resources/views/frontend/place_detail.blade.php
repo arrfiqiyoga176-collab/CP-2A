@@ -7,8 +7,22 @@
 <div class="space-y-7">
 
     <!-- Top Navigation / Breadcrumb -->
+    @php
+        $backUrl = request('return_url');
+        if (!$backUrl) {
+            $prev = url()->previous();
+            if ($prev && $prev !== url()->current()) {
+                $backUrl = $prev;
+            } elseif (session()->has('last_recommendation_url')) {
+                $backUrl = session('last_recommendation_url');
+            } else {
+                $backUrl = route('frontend.places');
+            }
+        }
+    @endphp
     <div class="flex items-center justify-between">
-        <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('frontend.places') }}" 
+        <a href="{{ $backUrl }}" 
+           onclick="if (window.history.length > 1 && document.referrer && !document.referrer.includes(window.location.pathname)) { window.history.back(); return false; }"
            class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-gymove-blue transition-colors">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -34,7 +48,7 @@
                         {{ $location->biaya }}
                     </span>
                     <span class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700">
-                        Status: <strong class="text-emerald-600">{{ $location->status }}</strong>
+                        Status: <strong class="{{ $location->is_open ? 'text-emerald-600' : 'text-rose-600' }}">{{ $location->status }}</strong>
                     </span>
                 </div>
 
@@ -52,7 +66,7 @@
 
             <!-- Buka Rute Button (Internal Web Map) -->
             <div class="shrink-0 flex items-center gap-3">
-                <a href="{{ route('frontend.places.map', ['location' => $location->id, 'school' => request('school') ?? session('user_school_id')]) }}" 
+                <a href="{{ route('frontend.places.map', ['location' => $location->id, 'school' => request('school') ?? session('user_school_id'), 'return_url' => request('return_url')]) }}" 
                    class="px-6 py-3 rounded-full bg-gymove-orange hover:bg-gymove-orange-hover text-white font-extrabold text-xs shadow-orange-glow transition-all flex items-center gap-2 cursor-pointer active:scale-95">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
@@ -117,7 +131,7 @@
                         <div class="h-px bg-slate-200/60"></div>
                         <div class="flex items-center justify-between">
                             <span class="text-slate-500">Status Operasional:</span>
-                            <span class="font-extrabold text-emerald-600">{{ $location->status }}</span>
+                            <span class="font-extrabold {{ $location->is_open ? 'text-emerald-600' : 'text-rose-600' }}">{{ $location->status }}</span>
                         </div>
                         <div class="h-px bg-slate-200/60"></div>
                         <div class="flex items-center justify-between">
@@ -157,7 +171,7 @@
                                 {{ $rel->id_tempat }}
                             </span>
                             <h4 class="text-sm font-extrabold text-slate-800 mt-2">
-                                <a href="{{ route('frontend.places.show', $rel) }}" class="hover:text-gymove-blue">
+                                <a href="{{ route('frontend.places.show', ['location' => $rel->id, 'school' => request('school'), 'return_url' => request('return_url')]) }}" class="hover:text-gymove-blue">
                                     {{ $rel->nama_lokasi }}
                                 </a>
                             </h4>
@@ -165,9 +179,13 @@
                                 {{ $rel->alamat_kawasan }}
                             </p>
                         </div>
-                        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                            <span class="text-slate-400">{{ $rel->jam_operasional }}</span>
-                            <a href="{{ route('frontend.places.show', $rel) }}" class="font-bold text-gymove-blue hover:text-gymove-orange">
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0 truncate">
+                                <span class="text-slate-400 truncate">{{ $rel->jam_operasional }}</span>
+                                <span class="text-slate-300">•</span>
+                                <span class="font-bold shrink-0 {{ $rel->is_open ? 'text-emerald-600' : 'text-rose-600' }}">{{ $rel->status }}</span>
+                            </div>
+                            <a href="{{ route('frontend.places.show', ['location' => $rel->id, 'school' => request('school'), 'return_url' => request('return_url')]) }}" class="font-bold text-gymove-blue hover:text-gymove-orange shrink-0">
                                 Detail →
                             </a>
                         </div>

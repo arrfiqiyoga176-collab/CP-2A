@@ -18,7 +18,7 @@
         </div>
 
         <!-- Filter Form -->
-        <form action="/tempat" method="GET" class="flex items-center gap-2.5 w-full md:w-auto">
+        <form action="{{ route('frontend.places') }}" method="GET" class="flex items-center gap-2.5 w-full md:w-auto">
             <div class="relative flex-1 md:w-72">
                 <input type="text" 
                        name="q" 
@@ -90,7 +90,8 @@
                                 <span>{{ $loc->jam_operasional }}</span>
                             </span>
                             <span>•</span>
-                            <span class="text-emerald-600 font-bold">
+                            <span class="{{ $loc->is_open ? 'text-emerald-600' : 'text-rose-600' }} font-bold inline-flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full {{ $loc->is_open ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
                                 {{ $loc->status }}
                             </span>
                         </div>

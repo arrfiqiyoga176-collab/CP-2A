@@ -18,7 +18,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [FrontendController::class, 'index'])->name('home');
 Route::get('/rekomendasi', [FrontendController::class, 'recommendations'])->name('frontend.recommendations');
 Route::get('/tempat-belajar', [FrontendController::class, 'places'])->name('frontend.places');
+Route::get('/tempat', [FrontendController::class, 'places'])->name('frontend.places.short');
 Route::get('/tempat-belajar/{location}', [FrontendController::class, 'showPlace'])->name('frontend.places.show');
+Route::get('/tempat/{location}', [FrontendController::class, 'showPlace'])->name('frontend.places.show.short');
 Route::get('/peta/{location}', [FrontendController::class, 'showMap'])->name('frontend.places.map');
 
 // ==========================================

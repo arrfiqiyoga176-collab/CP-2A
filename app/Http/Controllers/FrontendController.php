@@ -132,6 +132,9 @@ class FrontendController extends Controller
         // Ambil objek mata pelajaran yang dipilih
         $chosenSubjects = Subject::whereIn('id', $selectedSubjectIds)->get();
 
+        // Simpan URL query rekomendasi terakhir ke dalam session
+        session(['last_recommendation_url' => $request->fullUrl()]);
+
         return view('frontend.recommendations', compact(
             'allSchools',
             'allSubjects',
@@ -154,7 +157,11 @@ class FrontendController extends Controller
             $query->where(function ($q) use ($searchQuery) {
                 $q->where('nama_lokasi', 'LIKE', "%{$searchQuery}%")
                   ->orWhere('alamat_kawasan', 'LIKE', "%{$searchQuery}%")
-                  ->orWhere('deskripsi', 'LIKE', "%{$searchQuery}%");
+                  ->orWhere('deskripsi', 'LIKE', "%{$searchQuery}%")
+                  ->orWhere('id_tempat', 'LIKE', "%{$searchQuery}%")
+                  ->orWhereHas('subjects', function ($sub) use ($searchQuery) {
+                      $sub->where('nama_mapel', 'LIKE', "%{$searchQuery}%");
+                  });
             });
         }
 

@@ -191,7 +191,7 @@
 
                 <!-- Center: Functional Search Input (Searches Tempat Belajar) -->
                 <div class="flex-1 max-w-md mx-2 hidden sm:block">
-                    <form action="/tempat" method="GET" class="relative">
+                    <form action="{{ route('frontend.places') }}" method="GET" class="relative">
                         <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />

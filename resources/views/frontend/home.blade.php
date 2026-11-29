@@ -317,8 +317,8 @@
 
                     <!-- Footer Action -->
                     <div class="mt-4 pt-3 border-t border-slate-50 flex items-center justify-between">
-                        <span class="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span class="text-[11px] font-bold {{ $place->is_open ? 'text-emerald-600' : 'text-rose-600' }} flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full {{ $place->is_open ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
                             {{ $place->status }}
                         </span>
                         <a href="{{ route('frontend.places.show', $place) }}" 

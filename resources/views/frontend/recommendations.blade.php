@@ -22,10 +22,7 @@
     },
 
     init() {
-        // Bersihkan query parameter di URL agar jika tombol Refresh di browser ditekan, halaman langsung kembali ke tampilan awal bersih
-        if (window.history && window.history.replaceState && window.location.search) {
-            window.history.replaceState(null, '', window.location.pathname);
-        }
+        // State URL dipertahankan agar hasil rekomendasi tidak hilang saat kembali dari detail tempat
     },
 
     // 267 Sekolah
@@ -689,7 +686,7 @@
                                             <span>{{ $loc->jam_operasional }}</span>
                                         </span>
                                         <span>•</span>
-                                        <span class="font-bold text-emerald-500">
+                                        <span class="font-bold {{ $loc->is_open ? ($isTopRank ? 'text-emerald-300' : 'text-emerald-600') : ($isTopRank ? 'text-rose-300' : 'text-rose-600') }}">
                                             ● {{ $loc->status }}
                                         </span>
                                     </div>
@@ -717,8 +714,8 @@
                                 </div>
 
                                 <!-- Peta Rute Internal Button -->
-                                <a :href="'/peta/{{ $loc->id }}' + (selectedSchoolId ? '?school=' + selectedSchoolId : '')"
-                                   href="{{ route('frontend.places.map', ['location' => $loc->id, 'school' => $selectedSchool->id ?? null]) }}" 
+                                <a :href="'/peta/{{ $loc->id }}?school=' + (selectedSchoolId || '') + '&return_url=' + encodeURIComponent(window.location.href)"
+                                   href="{{ route('frontend.places.map', ['location' => $loc->id, 'school' => $selectedSchool->id ?? null, 'return_url' => request()->fullUrl()]) }}" 
                                    class="px-4 py-2.5 rounded-full text-xs font-bold transition-all active:scale-95 flex items-center gap-1.5 {{ $isTopRank ? 'bg-white/20 hover:bg-white/30 text-white border border-white/30' : 'bg-gymove-pill hover:bg-slate-200 text-slate-700' }}"
                                    :title="'Buka Peta Rute dari ' + (selectedSchoolName || 'Sekolah Asal')">
                                     <svg class="w-3.5 h-3.5 text-gymove-orange" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -728,8 +725,8 @@
                                 </a>
 
                                 <!-- Action Button -->
-                                <a :href="'/tempat-belajar/{{ $loc->id }}' + (selectedSchoolId ? '?school=' + selectedSchoolId : '')"
-                                   href="{{ route('frontend.places.show', ['location' => $loc->id, 'school' => $selectedSchool->id ?? null]) }}" 
+                                <a :href="'/tempat-belajar/{{ $loc->id }}?school=' + (selectedSchoolId || '') + '&return_url=' + encodeURIComponent(window.location.href)"
+                                   href="{{ route('frontend.places.show', ['location' => $loc->id, 'school' => $selectedSchool->id ?? null, 'return_url' => request()->fullUrl()]) }}" 
                                    class="px-5 py-2.5 rounded-full text-xs font-black tracking-wide transition-all active:scale-95 flex items-center gap-1.5 {{ $isTopRank ? 'bg-gymove-orange hover:bg-gymove-orange-hover text-white shadow-orange-glow' : 'bg-gymove-soft-blue hover:bg-gymove-blue text-gymove-blue hover:text-white' }}">
                                     <span>Detail Tempat</span>
                                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -789,6 +786,13 @@
                                         <p class="text-[11px] text-slate-500 mt-0.5">
                                             Materi: <strong class="text-gymove-blue">{{ $p['subject']->nama_mapel }}</strong>
                                         </p>
+                                        <div class="flex items-center gap-2 mt-1 text-[10px] font-semibold text-slate-500 flex-wrap">
+                                            <span>{{ $p['location']->jam_operasional }}</span>
+                                            <span>•</span>
+                                            <span class="font-bold {{ $p['location']->is_open ? 'text-emerald-600' : 'text-rose-600' }}">
+                                                ● {{ $p['location']->status }}
+                                            </span>
+                                        </div>
                                         @if(!empty($p['matched_subjects_list']) && count($p['matched_subjects_list']) > 1)
                                             <div class="flex items-center gap-1 flex-wrap mt-1.5">
                                                 @foreach($p['matched_subjects_list'] as $sName)
@@ -800,14 +804,14 @@
                                         @endif
                                     </div>
                                     <div class="flex items-center gap-2 shrink-0">
-                                        <a :href="'/peta/{{ $p['location']->id }}' + (selectedSchoolId ? '?school=' + selectedSchoolId : '')"
-                                           href="{{ route('frontend.places.map', ['location' => $p['location']->id, 'school' => $selectedSchool->id ?? null]) }}" 
+                                        <a :href="'/peta/{{ $p['location']->id }}' + (selectedSchoolId ? '?school=' + selectedSchoolId + '&return_url=' + encodeURIComponent(window.location.href) : '?return_url=' + encodeURIComponent(window.location.href))"
+                                           href="{{ route('frontend.places.map', ['location' => $p['location']->id, 'school' => $selectedSchool->id ?? null, 'return_url' => request()->fullUrl()]) }}" 
                                            class="text-xs font-bold text-gymove-orange hover:underline flex items-center gap-1">
                                             <span>Rute</span>
                                         </a>
                                         <span class="text-slate-300">•</span>
-                                        <a :href="'/tempat-belajar/{{ $p['location']->id }}' + (selectedSchoolId ? '?school=' + selectedSchoolId : '')"
-                                           href="{{ route('frontend.places.show', ['location' => $p['location']->id, 'school' => $selectedSchool->id ?? null]) }}" 
+                                        <a :href="'/tempat-belajar/{{ $p['location']->id }}' + (selectedSchoolId ? '?school=' + selectedSchoolId + '&return_url=' + encodeURIComponent(window.location.href) : '?return_url=' + encodeURIComponent(window.location.href))"
+                                           href="{{ route('frontend.places.show', ['location' => $p['location']->id, 'school' => $selectedSchool->id ?? null, 'return_url' => request()->fullUrl()]) }}" 
                                            class="text-xs font-bold text-gymove-blue hover:text-gymove-orange">
                                             Detail →
                                         </a>

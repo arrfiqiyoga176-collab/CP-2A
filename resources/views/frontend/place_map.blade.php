@@ -202,7 +202,8 @@
                 lng: {{ (float)$location->longitude }},
                 hours: @json($location->jam_operasional),
                 fee: @json($location->biaya),
-                status: @json($location->status)
+                status: @json($location->status),
+                isOpen: @json($location->is_open)
             },
             distanceKm: {{ (float)($distanceKm ?? 0) }},
             currentOriginLat: {{ (float)($selectedSchool->latitude ?? -3.7928) }},
@@ -278,9 +279,10 @@
                 },
 
                 useDeviceLocationAsOrigin() {
+                    this.stopNavigation();
                     this.useMyCurrentLocation = true;
                     this.isLoadingRoute = true;
-                    this.stopNavigation();
+                    this.gpsStatusMessage = 'Mendeteksi lokasi perangkat Anda...';
                     if (window.setDeviceLocationAsOrigin) {
                         window.setDeviceLocationAsOrigin();
                     }
@@ -296,7 +298,7 @@
                             window.startGpsNavigation();
                         }
                     } else {
-                        this.gpsStatusMessage = 'Panduan navigasi rute aktif dari ' + this.currentOriginName;
+                        this.gpsStatusMessage = 'Pratinjau rute aktif dari ' + this.currentOriginName;
                         this.showStepsList = true;
                         if (window.startSchoolNavigation) {
                             window.startSchoolNavigation();
@@ -305,11 +307,15 @@
                 },
 
                 stopNavigation() {
+                    const wasSchoolMode = !this.useMyCurrentLocation;
                     this.isNavigating = false;
                     this.isGpsConnected = false;
-                    this.gpsStatusMessage = 'Navigasi dihentikan.';
+                    if (wasSchoolMode) {
+                        this.showStepsList = false;
+                    }
+                    this.gpsStatusMessage = this.useMyCurrentLocation ? 'Navigasi dihentikan.' : 'Pratinjau rute ditutup.';
                     if (window.stopGpsNavigation) {
-                        window.stopGpsNavigation();
+                        window.stopGpsNavigation(!this.useMyCurrentLocation);
                     }
                 },
 
@@ -406,9 +412,9 @@
             </button>
 
             <!-- Single Exit Button when Collapsed -->
-            <a :href="'/tempat-belajar/' + place.id + '?school=' + selectedSchoolId"
-               href="{{ route('frontend.places.show', ['location' => $location->id, 'school' => $selectedSchool->id ?? request('school')]) }}" 
-               onclick="if (document.referrer && !document.referrer.includes('/peta/')) { window.history.back(); return false; }"
+            <a :href="'/tempat-belajar/' + place.id + '?school=' + selectedSchoolId + '{{ request('return_url') ? '&return_url=' . urlencode(request('return_url')) : '' }}'"
+               href="{{ route('frontend.places.show', ['location' => $location->id, 'school' => $selectedSchool->id ?? request('school'), 'return_url' => request('return_url')]) }}" 
+               onclick="if (window.history.length > 1 && document.referrer && !document.referrer.includes('/peta/')) { window.history.back(); return false; }"
                title="Keluar / Kembali"
                class="p-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -429,9 +435,9 @@
             <div class="p-4 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <!-- Single Exit Button -->
-                    <a :href="'/tempat-belajar/' + place.id + '?school=' + selectedSchoolId"
-                       href="{{ route('frontend.places.show', ['location' => $location->id, 'school' => $selectedSchool->id ?? request('school')]) }}" 
-                       onclick="if (document.referrer && !document.referrer.includes('/peta/')) { window.history.back(); return false; }"
+                    <a :href="'/tempat-belajar/' + place.id + '?school=' + selectedSchoolId + '{{ request('return_url') ? '&return_url=' . urlencode(request('return_url')) : '' }}'"
+                       href="{{ route('frontend.places.show', ['location' => $location->id, 'school' => $selectedSchool->id ?? request('school'), 'return_url' => request('return_url')]) }}" 
+                       onclick="if (window.history.length > 1 && document.referrer && !document.referrer.includes('/peta/')) { window.history.back(); return false; }"
                        title="Keluar / Kembali"
                        class="w-8 h-8 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-gymove-blue flex items-center justify-center transition-colors shadow-xs shrink-0 cursor-pointer">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -553,6 +559,13 @@
                             <p class="text-[10px] text-slate-500 leading-snug mt-0.5 line-clamp-2">
                                 {{ $location->alamat_kawasan }}
                             </p>
+                            <div class="flex items-center gap-2 mt-1 text-[10px] font-bold">
+                                <span class="text-slate-500">{{ $location->jam_operasional }}</span>
+                                <span class="text-slate-300">•</span>
+                                <span class="{{ $location->is_open ? 'text-emerald-600' : 'text-rose-600' }}">
+                                    ● {{ $location->status }}
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -628,10 +641,14 @@
                                 <span>Memuat Jaringan Jalan...</span>
                             </span>
                             <span x-show="!isLoadingRoute" class="flex items-center gap-2">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg x-show="useMyCurrentLocation" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
                                 </svg>
-                                <span x-text="useMyCurrentLocation ? 'Mulai Navigasi (Ikuti Posisi GPS)' : 'Mulai Panduan Navigasi Rute'"></span>
+                                <svg x-show="!useMyCurrentLocation" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                <span x-text="useMyCurrentLocation ? 'Mulai Panduan Navigasi Rute' : 'Pratinjau Rute'"></span>
                             </span>
                         </button>
                     </div>
@@ -644,13 +661,13 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
                             </svg>
-                            <span>Hentikan Navigasi</span>
+                            <span x-text="useMyCurrentLocation ? 'Hentikan Navigasi' : 'Tutup Pratinjau Rute'"></span>
                         </button>
                     </div>
 
                     <div class="mt-2 text-[11px] text-slate-500 flex items-center gap-1.5 justify-center text-center">
                         <span class="w-2 h-2 rounded-full shrink-0" :class="isNavigating ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'"></span>
-                        <span class="truncate" x-text="isNavigating ? (useMyCurrentLocation ? 'Navigasi aktif • Peta mengikuti pergerakan GPS Anda' : 'Panduan aktif • Titik asal: ' + currentOriginName) : (useMyCurrentLocation ? 'Sensor GPS siap membaca posisi perangkat Anda' : 'Rute dihitung dari titik keberangkatan yang Anda pilih')"></span>
+                        <span class="truncate" x-text="isNavigating ? (useMyCurrentLocation ? 'Navigasi aktif • Peta mengikuti pergerakan GPS Anda' : 'Pratinjau rute aktif • Titik asal: ' + currentOriginName) : (useMyCurrentLocation ? 'Sensor GPS siap membaca posisi perangkat Anda' : 'Rute dihitung dari titik keberangkatan yang Anda pilih')"></span>
                     </div>
                 </div>
 
@@ -1244,20 +1261,23 @@
                 window.dispatchEvent(new CustomEvent('gps-status-update', {
                     detail: {
                         connected: true,
-                        message: `Panduan navigasi rute aktif dari ${currentOriginName}`,
+                        message: `Pratinjau rute aktif dari ${currentOriginName}`,
                         remaining: totalRoadKm > 0 ? (totalRoadKm + ' Km') : ''
                     }
                 }));
             };
 
-            window.stopGpsNavigation = function () {
+            window.stopGpsNavigation = function (removeGpsMarker = true) {
                 if (watchPositionId) {
                     navigator.geolocation.clearWatch(watchPositionId);
                     watchPositionId = null;
                 }
-                if (userGpsMarker) {
+                if (removeGpsMarker && userGpsMarker) {
                     map.removeLayer(userGpsMarker);
                     userGpsMarker = null;
+                }
+                if (schoolMarker) {
+                    schoolMarker.closePopup();
                 }
                 window.resetView();
             };
@@ -1276,6 +1296,9 @@
             window.resetView = function () {
                 if (routePolyline) {
                     map.fitBounds(routePolyline.getBounds(), { padding: [80, 80] });
+                } else if (userGpsMarker && destMarker) {
+                    const group = new L.featureGroup([userGpsMarker, destMarker]);
+                    map.fitBounds(group.getBounds(), { padding: [80, 80] });
                 } else if (schoolMarker && destMarker) {
                     const group = new L.featureGroup([schoolMarker, destMarker]);
                     map.fitBounds(group.getBounds(), { padding: [80, 80] });
